@@ -112,6 +112,12 @@ th,td{padding:12px 6px;border-bottom:1px solid var(--border);overflow-wrap:anywh
 .catch{background:var(--field);padding:18px;border-radius:12px;margin:16px 0;overflow-wrap:anywhere}
 .catch p{margin-top:6px}
 @media(max-width:820px){aside{scrollbar-width:thin}.nav{padding:10px 8px}.panel{min-height:62dvh}.stage{height:64dvh}.toolbar{top:10px;right:10px}}
+dialog{max-height:90dvh;overflow:auto}
+.note footer span{white-space:nowrap}
+.toolbar{gap:3px;max-width:calc(100% - 20px);overflow:auto;white-space:nowrap}
+.toolbar button:not(.primary){padding:7px}
+.toolbar span{margin-right:6px}
+@media(max-width:520px){.toolbar{font-size:12px;padding:5px}.toolbar button{padding:6px!important}.toolbar span{display:none}.nav{font-size:13px}.themes{padding:16px}}
 .practice{color:var(--accent);display:inline-block;margin:5px 0 14px}.composer .practice{margin:0;font-size:12px} #online{white-space:nowrap}.themes h3{margin-top:12px} .note>div{touch-action:pan-y} .note{touch-action:none}</style>
 </head>
 <body><main></main><dialog></dialog><div id="toast" hidden></div><script type="module">const $=s=>document.querySelector(s)
@@ -183,6 +189,11 @@ async function api(path,b={}){
     p.cards.push({text:b.text,author:'You',id:uid(),x:30+i%2*260,y:16+Math.floor(i/2)*190})
     p.groups=[]
   }
+  if(path==='edit'){
+    const card=p.cards.find(c=>c.id===b.card)
+    card.text=b.text
+    p.groups=[]
+  }
   if(path==='move')Object.assign(p.cards.find(c=>c.id===b.card),{x:b.x,y:b.y})
   if(path==='delete'){p.cards=p.cards.filter(c=>c.id!==b.card);p.groups=[]}
   if(path==='private')p.private=b.value
@@ -217,12 +228,13 @@ async function api(path,b={}){
       p.messages.push({...msg,answer,provider:'practice'})
     }
   }
-  const actions={card:'added an idea',delete:'removed a card',ask:b.grouping?'synthesized the board':'asked practice AI',reuse:'reused an answer',brief:'updated the brief'}
+  const actions={edit:'edited an idea',card:'added an idea',delete:'removed a card',ask:b.grouping?'synthesized the board':'asked practice AI',reuse:'reused an answer',brief:'updated the brief'}
   if(actions[path])p.log.unshift({text:'You '+actions[path],time:Date.now()})
   commit()
   return {}
 }
 async function selectProject(id){
+  filter='all'
   p=saved.find(x=>x.id===id)||saved[0]
   localStorage.meshProject=p.id
   page='board';panel='themes';offer=follow=null;drafts={}
@@ -262,15 +274,16 @@ function render(){
 function bottom(){if($('#feed'))$('#feed').scrollTop=$('#feed').scrollHeight}
 function card(c,i,grouped=false){
   return `<article class="note n${i%5}" data-card="${c.id}" style="${grouped?'':`left:${c.x}px;top:${c.y}px`}">
-  <div>${esc(c.text)}</div><footer>${esc(c.author)}${p.owner||c.uid===me.id?`<button data-remove="${c.id}" aria-label="Remove idea">×</button>`:''}</footer></article>`
+  <div>${esc(c.text)}</div><footer>${esc(c.author)}${p.owner||c.uid===me.id?`<span><button data-edit="${c.id}" aria-label="Edit idea">✎</button><button data-remove="${c.id}" aria-label="Remove idea">×</button></span>`:''}</footer></article>`
 }
+let zoom=1
 function board(){
   const grouped=p.groups.length>0
   const width=Math.max(850,...p.cards.map(c=>c.x+270)),height=Math.max(600,...p.cards.map(c=>c.y+300))
   const content=grouped?p.groups.map((g,i)=>`<section class="cluster"><h3>${esc(g.name)} · ${g.ids.length}</h3>${g.ids.map(id=>card(p.cards.find(c=>c.id===id),i,true)).join('')}</section>`).join(''):p.cards.map((c,i)=>card(c,i)).join('')
-  return `<div class="board"><div class="stage"><div class="toolbar"><span>${p.cards.length} ideas</span>
+  return `<div class="board"><div class="stage"><div class="toolbar"><span>${p.cards.length} ideas</span><button data-act="less" aria-label="Zoom out">−</button><button data-act="zoom" title="Reset zoom">${Math.round(zoom*100)}%</button><button data-act="more" aria-label="Zoom in">+</button>
   ${grouped?'<button data-act="ungroup">Ungroup</button>':''}<button class="primary" data-act="synth" ${busy||!p.cards.length?'disabled':''}>✧ ${busy&&panel==='themes'?'Working…':'Synthesize'}</button></div>
-  <div id="surface"><div id="canvas" class="${grouped?'grouped':''}" style="${grouped?'':`width:${width}px;height:${height}px`}">${content}</div></div>
+  <div id="surface"><div id="canvas" class="${grouped?'grouped':''}" style="zoom:${zoom};${grouped?'':`width:${width}px;height:${height}px`}">${content}</div></div>
   ${!p.cards.length?'<div class="empty"><div class="symbol">✧</div><h2>Start with one idea</h2><p>Add a card below, then drag it anywhere.</p></div>':''}
   <form id="idea"><input id="ideaText" name="text" placeholder="What’s your idea?" maxlength="280" required value="${esc(drafts.idea)}"><button class="primary" aria-label="Add idea">＋</button></form></div>
   <section class="panel"><div class="tabs"><button data-panel="themes" class="${panel==='themes'?'chosen':''}">Synthesis</button><button data-panel="chat" class="${panel==='chat'?'chosen':''}">Chat</button></div>
@@ -341,7 +354,8 @@ async function ask(anyway=false,grouping=false){
   render()
   try{
     const r=await api('ask',{text:drafts[page],chat:page,provider:provider==='team'?'openai':provider,anyway,follow,grouping},true)
-    if(r.needsKey)settings()
+    if(r.limited)toast('Team AI limit reached. Reuse a saved answer or choose Practice mode.')
+    else if(r.needsKey)settings()
     else if(r.match||r.busy){offer={...r,grouping,provider};panel='chat'}
     else{
       if(grouping){panel='themes';$('#surface')?.scrollTo(0,0)}
@@ -354,11 +368,11 @@ async function ask(anyway=false,grouping=false){
 function teamPage(){
   const total=key=>p.members.reduce((sum,m)=>sum+m[key],0)
   return `<div class="memory"><div class="column"><h2>${esc(p.title)}</h2>
-  <div class="stats"><article><strong>${total('calls')}</strong>AI calls</article><article><strong>${total('reuses')}</strong>Credits saved</article><article><strong>${p.reuses}</strong>Answers reused</article></div>
-  <p>Each reuse in team AI mode counts as one estimated call saved. Practice reuses only count toward total reuses.</p>
-  <table><thead><tr><th>Member</th><th>AI calls</th><th>Reused</th><th>Practice calls</th><th>Practice reuses</th></tr></thead><tbody>
-  ${p.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.calls}</td><td>${m.reuses}</td><td>${m.practiceCalls}</td><td>${m.practiceReuses}</td></tr>`).join('')}
-  <tr><th>Team</th>${['calls','reuses','practiceCalls','practiceReuses'].map(k=>'<th>'+total(k)+'</th>').join('')}</tr></tbody></table>
+  <div class="stats"><article><strong>${total('practiceCalls')}</strong>Practice calls</article><article><strong>${p.reuses}</strong>Answers reused</article><article><strong>${p.memory.length}</strong>Shared answers</article></div>
+  <p>Sample teammates · Your browser stores all demo data.</p>
+  <table><thead><tr><th>Member</th><th>Practice calls</th><th>Practice reuses</th></tr></thead><tbody>
+  ${p.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.practiceCalls}</td><td>${m.practiceReuses}</td></tr>`).join('')}
+  <tr><th>Team</th>${['practiceCalls','practiceReuses'].map(k=>'<th>'+total(k)+'</th>').join('')}</tr></tbody></table>
   <p>Counts include private chat activity and attempted calls. Private answers are excluded from demo memory.</p>
   <button class="outline" data-act="settings">Demo settings</button></div></div>`
 }
@@ -375,12 +389,13 @@ async function submit(form){
     dialog.close()
     return selectProject(r.id)
   }
+  if(form.id==='edit'){await mutate('edit',b);dialog.close();return}
   if(form.id==='brief'){await mutate('brief',b);return dialog.close()}
   if(form.id==='idea'){
     await api('card',b);drafts.idea=''
     await refresh()
     const last=p.cards.at(-1)
-    $('#surface')?.scrollTo(Math.max(0,last.x-240),Math.max(0,last.y-160))
+    $('#surface')?.scrollTo(Math.max(0,last.x*zoom-240),Math.max(0,last.y*zoom-160))
     $('#ideaText')?.focus()
   }
   if(form.id==='prompt'){
@@ -451,12 +466,20 @@ async function click(button){
     follow=offer=null
     render();bottom()
   }
+  if(d.edit){
+    const card=p.cards.find(c=>c.id===d.edit)
+    modal(`<h2>Edit idea</h2><form id="edit"><input type="hidden" name="card" value="${card.id}"><textarea name="text" maxlength="280" rows="5" required>${esc(card.text)}</textarea><p>Saving clears the current grouping.</p><button class="primary">Save changes</button></form>`)
+    return
+  }
   if(d.remove&&confirm('Remove this idea and clear the current grouping?'))await mutate('delete',{card:d.remove})
   if(d.direction!==undefined){
     await mutate('brief',{text:p.groups[d.direction].direction})
     toast('Project brief updated for all chats.')
   }
   switch(d.act){
+    case 'less':zoom=Math.max(.5,zoom-.125);render();break
+    case 'more':zoom=Math.min(1.5,zoom+.125);render();break
+    case 'zoom':zoom=1;render();break
     case 'new':modal(projectForm());break
     case 'settings':settings();break
     case 'theme':document.body.className=localStorage.theme=document.body.className?'':'light';render();break
@@ -488,18 +511,18 @@ document.onpointerdown=e=>{
   const node=e.target.closest('#canvas:not(.grouped) .note')
   if(!node||e.target.closest('button'))return
   node.setPointerCapture(e.pointerId)
-  drag={node,x:e.clientX-node.offsetLeft,y:e.clientY-node.offsetTop}
+  drag={node,x:e.clientX/zoom-node.offsetLeft,y:e.clientY/zoom-node.offsetTop}
   node.style.zIndex=2
 }
 document.onpointermove=e=>{
   if(drag){
-    drag.node.style.left=Math.max(0,e.clientX-drag.x)+'px'
-    drag.node.style.top=Math.max(0,e.clientY-drag.y)+'px'
+    drag.node.style.left=Math.max(0,e.clientX/zoom-drag.x)+'px'
+    drag.node.style.top=Math.max(0,e.clientY/zoom-drag.y)+'px'
   }
   if(e.target.closest('#canvas')&&online.length>1&&Date.now()-lastMove>110){
     lastMove=Date.now()
     const rect=$('#canvas').getBoundingClientRect()
-    api('cursor',{x:e.clientX-rect.left,y:e.clientY-rect.top}).catch(()=>{})
+    api('cursor',{x:(e.clientX-rect.left)/zoom,y:(e.clientY-rect.top)/zoom}).catch(()=>{})
   }
 }
 document.onpointerup=document.onpointercancel=()=>{
