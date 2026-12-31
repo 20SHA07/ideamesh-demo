@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IdeaMesh · Practice</title>
+<style>*{box-sizing:border-box}
+body{--bg:#0e1020;--panel:#151829;--field:#1e2237;--border:#2b3047;--text:#f4f4fc;--muted:#a5abc4;--accent:#b6a3ff;--dots:#30354a;margin:0;font:14px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--text);color-scheme:dark}
+body.light{--bg:#f6f7fd;--panel:white;--field:#f3f4fa;--border:#dcdfea;--text:#20223d;--muted:#656880;--accent:#6840d5;--dots:#d6d9ec;color-scheme:light}
+main,.row,header,.tabs,footer,.toolbar,.logo,.nav,.bar{display:flex;align-items:center;gap:10px}
+main{height:100dvh;gap:0;align-items:stretch}
+button,input,textarea,select{color:inherit;font:inherit;border:1px solid transparent;background:transparent;padding:9px 12px;border-radius:10px;min-width:0}
+button,select{cursor:pointer;font-weight:550}
+button:hover,.active{background:var(--field);color:var(--accent)}
+button:disabled{opacity:.55;cursor:wait}
+input,textarea,select,.outline{background:var(--field);border-color:var(--border)}
+input:not([type=checkbox]),textarea{width:100%;display:block}
+select{max-width:100%}
+textarea{resize:vertical}
+.primary{background:linear-gradient(115deg,#8555ec,#506dec);color:white;box-shadow:0 3px 12px #503be02e;white-space:nowrap}
+.primary:hover{background:#7956ee;color:white}
+h1,h2,h3,p{margin:0 0 14px}
+h1,h2,h3{letter-spacing:-.035em;line-height:1.25}
+p,time,small,.bar,.toolbar{color:var(--muted)}
+small{margin:28px 12px 8px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
+hr{border:0;border-top:1px solid var(--border);margin:22px 0}
+aside,.workspace,.panel,.chat,.stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+aside,.panel,header,dialog,.welcome article{background:var(--panel)}
+aside{width:218px;padding:24px 14px 18px;border-right:1px solid var(--border);gap:4px}
+.logo{font-size:23px;font-weight:750;letter-spacing:-1px;margin:0 8px 28px}
+.logo i,.symbol{background:linear-gradient(135deg,#b17aff,#5063f5);color:white;border-radius:11px;width:32px;height:32px;display:grid;place-items:center}
+.logo i:before{content:'✣';font-style:normal;font-size:25px;line-height:1}
+.nav{gap:12px;text-align:left;overflow-wrap:anywhere}
+.nav b{font-size:20px;font-weight:400;width:22px}
+.account{border-top:1px solid var(--border);border-radius:0;padding-top:16px}
+.account span:last-child{margin-left:auto}
+.avatar{width:30px;height:30px;border-radius:50%;background:#ccbcff;color:#302360;display:grid;place-items:center;flex:none}
+.grow,.workspace,.stage,.chat,#projects{flex:1}
+header{min-height:75px;padding:14px 24px;border-bottom:1px solid var(--border)}
+header h2,.empty h2{margin:0}
+#online{font-size:13px;color:var(--muted)}
+#online:before{content:'';display:inline-block;background:#44cb9c;border-radius:50%;width:8px;height:8px;margin-right:7px}
+.board{display:flex;flex:1;min-height:0}
+.stage{position:relative;overflow:hidden}
+.toolbar,#idea{position:absolute;z-index:3;display:flex;align-items:center;background:var(--panel);border:1px solid var(--border);box-shadow:0 8px 32px #06071725;border-radius:15px;padding:6px}
+.toolbar{top:18px;right:18px;padding-left:16px}
+#idea{bottom:26px;left:50%;transform:translateX(-50%);width:min(540px,92%)}
+#idea input,#prompt textarea{background:transparent;border:none}
+#idea button{font-size:20px;padding:5px 11px}
+#surface{overflow:auto;flex:1;background:radial-gradient(var(--dots) 1.1px,transparent 1.1px) 0 0/20px 20px}
+#canvas{position:relative;min-height:100%;min-width:100%;margin-top:76px}
+.empty{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%);width:90%;text-align:center;pointer-events:none}
+.empty p{margin-top:10px}
+.symbol{width:62px;height:62px;font-size:38px;margin:0 auto 22px;border-radius:19px;transform:rotate(-8deg)}
+.note{width:232px;min-height:165px;position:absolute;display:flex;flex-direction:column;justify-content:space-between;border-radius:14px;padding:18px 18px 10px;color:#272342;box-shadow:0 7px 18px #05071222;font-size:16px;font-weight:550;overflow-wrap:anywhere;cursor:grab;touch-action:none}
+.note>div{max-height:104px;overflow:auto;white-space:pre-wrap}
+.note footer{font-size:12px;justify-content:space-between;opacity:.78;margin-top:9px}
+footer button{padding:3px 7px}
+.n0{background:#d3c4ff}.n1{background:#ffdbac}.n2{background:#b8e8dd}.n3{background:#b7d9ff}.n4{background:#ffcadf}
+.grouped{display:flex;align-items:flex-start;gap:18px;width:max-content;padding:16px 24px 130px}
+.cluster{background:var(--panel);padding:16px;border:1px solid var(--border);border-radius:18px;width:266px;overflow-wrap:anywhere}
+.grouped .note{position:static;margin-top:12px;cursor:auto;touch-action:auto}
+.pointer{position:absolute;pointer-events:none;padding:4px 10px;border-radius:0 12px 12px;background:#7956ee;color:white;z-index:4}
+.panel{width:clamp(305px,27vw,420px);border-left:1px solid var(--border)}
+.tabs{padding:12px 16px 0;border-bottom:1px solid var(--border)}
+.tabs button{flex:1;border-radius:0;color:var(--muted);padding:12px}
+.tabs .chosen{color:var(--accent);border-bottom:2px solid}
+.themes{padding:22px;overflow:auto;overflow-wrap:anywhere}
+.themes select{margin-bottom:24px;width:100%}
+.themes article,.answer,.offer{padding:16px;background:var(--field);border-radius:14px;margin:10px 0 18px}
+.themes article p{margin-top:8px}
+#feed,.memory{overflow:auto;flex:1;padding:25px 20px}
+.column{width:min(100%,760px);margin:auto}
+.msg{padding:16px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--border)}
+.msg div,#stream{white-space:pre-wrap;margin-top:7px}
+.answer strong,.offer>strong{color:var(--accent)}
+.offer{border:1px solid var(--accent)}
+.offer button{margin-top:10px}
+.composer{padding:12px 16px}
+.composer p{font-size:12px;margin:7px 0}
+#prompt{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:9px}
+#prompt .row{flex-wrap:wrap;gap:4px}
+#prompt select{font-size:12px;padding:7px 3px}
+.bar{padding:14px 22px;justify-content:center;flex-wrap:wrap}
+.welcome{display:grid;place-items:center;width:100%;overflow:auto;background:radial-gradient(ellipse at 30% 25%,#704aed24,transparent 65%),radial-gradient(var(--dots) 1px,transparent 1px) 0 0/24px 24px}
+.welcome article,dialog{padding:34px;border:1px solid var(--border);border-radius:22px;width:min(430px,94vw);color:inherit;box-shadow:0 24px 80px #05041740;overflow-wrap:anywhere}
+dialog::backdrop{background:#050717af}
+.close{position:absolute;right:10px;top:10px;font-size:20px}
+form:not(#prompt,#idea){display:grid;gap:16px;margin:20px 0}
+label input{margin-top:6px}
+#toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#ede8ff;color:#282046;padding:14px 22px;border-radius:14px;z-index:10}
+@media(max-width:1000px){
+aside{width:176px;padding:14px 6px}.nav{gap:4px;font-size:13px}.logo{font-size:19px}header{gap:3px;padding:9px}header button{padding:7px}
+}
+@media(max-width:820px){
+main{flex-direction:column}aside{width:100%;flex-direction:row;align-items:center;overflow:auto;flex:none;white-space:nowrap;padding:6px}aside small,aside .grow,.nav b,.logo i{display:none}.logo{margin:0 8px}.account{padding:4px;border:none}#projects{min-width:105px;max-width:130px}
+header{min-height:54px;flex-wrap:wrap;font-size:12px}header h2{font-size:16px}
+.board{flex-direction:column;overflow:auto}.stage{flex:none;height:60dvh}.panel{width:100%;min-height:55dvh;border-top:1px solid var(--border)}.panel .chat{height:65dvh;flex:none}#idea{bottom:10px}
+}
+.stats{display:flex;gap:12px;margin:24px 0}
+.stats article{flex:1;padding:18px;background:var(--panel);border:1px solid var(--border);border-radius:14px}
+.stats strong{display:block;font-size:30px;color:var(--accent)}
+table{width:100%;text-align:left;border-collapse:collapse;margin:24px 0}
+th,td{padding:12px 6px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
+@media(max-width:600px){.stats article{padding:7px}th,td{font-size:12px;padding:6px 2px}}
+.practice{color:var(--accent);display:inline-block;margin:5px 0 14px}.composer .practice{margin:0;font-size:12px} #online{white-space:nowrap}.themes h3{margin-top:12px} .note>div{touch-action:pan-y} .note{touch-action:none}</style>
+</head>
+<body><main></main><dialog></dialog><div id="toast" hidden></div><script type="module">const $=s=>document.querySelector(s)
+const main=$('main'),dialog=$('dialog'),notice=$('#toast')
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const when=t=>new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+const logo='<div class="logo"><i></i>IdeaMesh</div>'
+const tabs={board:'Idea board',team:'Team chat',personal:'Personal chat',memory:'Team memory',teamPage:'Team & usage'}
+const icons=['◫','◌','◎','▤','♧']
+let me,p,events,page='board',panel='themes',mode='ask',provider='practice',online=[],drafts={},timer,drag,revision=0
+let offer,follow,busy=false,output='',search='',signup=false
+const invite=new URLSearchParams(location.hash.slice(1)).get('invite')
+document.body.className=localStorage.theme||''
+function toast(message){
+  clearTimeout(timer)
+  const host=dialog.open?dialog:document.body
+  host.append(notice)
+  $('#toast').textContent=message
+  $('#toast').hidden=false
+  timer=setTimeout(()=>notice.hidden=true,4400)
+}
+function modal(html){
+  document.body.append(notice)
+  dialog.innerHTML='<button class="close" data-act="close" aria-label="Close">×</button>'+html
+  if(!dialog.open)dialog.showModal()
+}
+const storage='ideamesh.pages.demo.v1'
+const uid=()=>crypto.randomUUID()
+const question='What should we test first?'
+function seed(){
+  const members=['You','Maya','Sam'].map((name,i)=>({id:String(i),name,calls:0,reuses:0,practiceCalls:i===1?1:0,practiceReuses:0}))
+  const cards=['Match students with teammates who have complementary skills.','Show open roles on each project card.','Let teams share a 30-second pitch.','Recommend projects based on skills and interests.','Add a quick way to vote on the next idea.','Track which teams still need a designer.'].map((text,i)=>({id:uid(),text,author:members[i%3].name,x:30+i%2*260,y:16+Math.floor(i/2)*190}))
+  return {id:uid(),title:'Hackathon hub',members,cards,owner:true,groups:[],practice:true,reuses:0,log:[],brief:'Help students find the right team before a hackathon starts.',messages:[{id:uid(),chat:'team',author:'Maya',time:Date.now()-1800000,text:question,answer:'Ask five students to find a team in under two minutes. Track where they pause, then ask what information they needed before joining.',provider:'practice'}]}
+}
+const saved=JSON.parse(localStorage.getItem(storage)||'null')||[seed()]
+me={id:'0',name:'You',projects:saved}
+function visible(m){return m.answer&&!(p.private&&m.chat==='personal')}
+function commit(){
+  p.memory=p.messages.filter(visible)
+  saved[saved.findIndex(x=>x.id===p.id)]=p
+  localStorage.setItem(storage,JSON.stringify(saved))
+}
+function similar(a,b){
+  const terms=s=>new Set(s.toLowerCase().replace(/try|validate/g,'test').replace(/begin|start/g,'first').match(/[a-z0-9]+/g)?.filter(x=>!['what','how','we','do','should','the','can','i','our','to','a'].includes(x)))
+  const x=terms(a),y=terms(b)
+  return a.trim().toLowerCase()===b.trim().toLowerCase()||[...x].filter(w=>y.has(w)).length/Math.max(x.size,y.size)>=.8
+}
+function synth(){
+  const map=new Map()
+  for(const c of p.cards){
+    const name=/skill|match|recommend/i.test(c.text)?'Team matching':/role|need|designer/i.test(c.text)?'Open roles':'Project discovery'
+    if(!map.has(name))map.set(name,[])
+    map.get(name).push(c)
+  }
+  p.groups=[...map].map(([name,cards])=>({name,ids:cards.map(c=>c.id),description:cards.length+' ideas grouped by keywords.',direction:cards[0].text,why:'Start with a clickable prototype and see whether three students can use it without help.'}))
+}
+async function api(path,b={}){
+  const user=p.members[0]
+  const msg={author:'You',chat:b.chat,text:b.text,id:uid(),time:Date.now()}
+  if(path==='create'){
+    const project={...seed(),title:b.title,brief:'',messages:[],cards:[]}
+    project.members.forEach(m=>m.practiceCalls=0)
+    saved.push(project)
+    return project
+  }
+  if(path==='me')return me
+  if(path==='card'){
+    const i=p.cards.length
+    p.cards.push({text:b.text,author:'You',id:uid(),x:30+i%2*260,y:16+Math.floor(i/2)*190})
+    p.groups=[]
+  }
+  if(path==='move')Object.assign(p.cards.find(c=>c.id===b.card),{x:b.x,y:b.y})
+  if(path==='delete'){p.cards=p.cards.filter(c=>c.id!==b.card);p.groups=[]}
+  if(path==='private')p.private=b.value
+  if(path==='ungroup')p.groups=[]
+  if(path==='brief')p.brief=b.text
+  if(path==='message')p.messages.push(msg)
+  if(path==='reuse'){
+    user.practiceReuses++
+    p.reuses++
+    p.messages.push({...msg,source:b.source})
+  }
+  if(path==='ask'){
+    if(!b.grouping&&!b.anyway&&!b.follow&&!(p.private&&b.chat==='personal')){
+      const match=p.memory.slice().reverse().find(m=>similar(m.text,b.text))
+      if(match)return {match}
+    }
+    user.practiceCalls++
+    if(b.grouping)synth()
+    else{
+      const answer=b.follow?'Run a short trial. Give three students one task, record how long it takes, and ask what felt confusing.':b.chat==='board'?'Consider accessibility and onboarding. How will someone joining for the first time discover '+(p.cards[0]?.text||'your project')+'?':'For “'+b.text.slice(0,100)+'”, make a one-screen prototype and try it with three students. Ask each person what they expect to happen next.'
+      for(const chunk of answer.match(/[\s\S]{1,14}/g)){
+        await new Promise(resolve=>setTimeout(resolve,32))
+        output+=chunk
+        if($('#stream'))$('#stream').textContent=output
+        bottom()
+      }
+      p.messages.push({...msg,answer,provider:'practice'})
+    }
+  }
+  const actions={card:'added an idea',delete:'removed a card',ask:b.grouping?'synthesized the board':'asked practice AI',reuse:'reused an answer',brief:'updated the brief'}
+  if(actions[path])p.log.unshift({text:'You '+actions[path],time:Date.now()})
+  commit()
+  return {}
+}
+async function selectProject(id){
+  p=saved.find(x=>x.id===id)||saved[0]
+  localStorage.meshProject=p.id
+  page='board';panel='themes';offer=follow=null;drafts={}
+  await refresh()
+}
+async function refresh(){commit();render()}
+function settings(){
+  modal('<h2>Practice workspace</h2><p>This demo has sample teammates and simulated answers. Changes are saved only in this browser. Live collaboration and team keys need the Node server.</p><button class="outline" data-act="reset">Reset demo data</button>')
+}
+function providerSelect(){return '<span class="practice">✧ Practice mode</span>'}
+function projectForm(){
+  return '<h2>Create a project</h2><form id="project"><label>Project name<input name="title" maxlength="80" placeholder="e.g. Campus companion" required></label><button class="primary">Create project</button></form>'
+}
+function render(){
+  const active=document.activeElement,field=active?.id,pos=active?.selectionStart
+  const scroll=$('#surface'),offset=[scroll?.scrollLeft||0,scroll?.scrollTop||0]
+  const feed=$('#feed'),oldTop=feed?.scrollTop,nearBottom=!feed||feed.scrollHeight-feed.scrollTop-feed.clientHeight<80
+  main.innerHTML=`<aside>${logo}<div class="row"><select id="projects" aria-label="Project">${me.projects.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.title)}</option>`).join('')}</select><button data-act="new" title="Create project">＋</button></div>
+  <small>Workspace</small>${Object.entries(tabs).map(([k,v],i)=>`<button class="nav ${page===k?'active':''}" data-page="${k}"><b>${icons[i]}</b>${v}</button>`).join('')}
+  <button class="nav" data-act="brief"><b>◇</b>Project brief</button>
+  <div class="grow"></div><button class="nav" data-act="theme"><b>☼</b>${document.body.className?'Dark':'Light'} mode</button>
+  <button class="nav account" data-act="settings"><span class="avatar">${esc(me.name[0])}</span>${esc(me.name)} <span>⚙</span></button></aside>
+  <section class="workspace"><header><h2>${tabs[page]}</h2><span class="grow"></span><span id="online">Local demo</span>
+  <button data-act="log">Activity</button><button data-act="export">Export</button><button class="outline" data-act="share">Share</button></header>
+  ${page==='board'?board():page==='memory'?memory():page==='teamPage'?teamPage():chat()}</section>`
+  if($('#surface'))$('#surface').scrollTo(...offset)
+  if(field&&document.getElementById(field)){
+    const el=document.getElementById(field)
+    el.focus({preventScroll:true})
+    if(pos!=null&&el.setSelectionRange)el.setSelectionRange(pos,pos)
+  }
+  if(nearBottom)bottom()
+  else if($('#feed'))$('#feed').scrollTop=oldTop
+}
+function bottom(){if($('#feed'))$('#feed').scrollTop=$('#feed').scrollHeight}
+function card(c,i,grouped=false){
+  return `<article class="note n${i%5}" data-card="${c.id}" style="${grouped?'':`left:${c.x}px;top:${c.y}px`}">
+  <div>${esc(c.text)}</div><footer>${esc(c.author)}${p.owner||c.uid===me.id?`<button data-remove="${c.id}" aria-label="Remove idea">×</button>`:''}</footer></article>`
+}
+function board(){
+  const grouped=p.groups.length>0
+  const width=Math.max(850,...p.cards.map(c=>c.x+270)),height=Math.max(600,...p.cards.map(c=>c.y+300))
+  const content=grouped?p.groups.map((g,i)=>`<section class="cluster"><h3>${esc(g.name)} · ${g.ids.length}</h3>${g.ids.map(id=>card(p.cards.find(c=>c.id===id),i,true)).join('')}</section>`).join(''):p.cards.map((c,i)=>card(c,i)).join('')
+  return `<div class="board"><div class="stage"><div class="toolbar"><span>${p.cards.length} ideas</span>
+  ${grouped?'<button data-act="ungroup">Ungroup</button>':''}<button class="primary" data-act="synth" ${busy||!p.cards.length?'disabled':''}>✧ ${busy&&panel==='themes'?'Working…':'Synthesize'}</button></div>
+  <div id="surface"><div id="canvas" class="${grouped?'grouped':''}" style="${grouped?'':`width:${width}px;height:${height}px`}">${content}</div></div>
+  ${!p.cards.length?'<div class="empty"><div class="symbol">✧</div><h2>Start with one idea</h2><p>Add a card below, then drag it anywhere.</p></div>':''}
+  <form id="idea"><input id="ideaText" name="text" placeholder="What’s your idea?" maxlength="280" required value="${esc(drafts.idea)}"><button class="primary" aria-label="Add idea">＋</button></form></div>
+  <section class="panel"><div class="tabs"><button data-panel="themes" class="${panel==='themes'?'chosen':''}">Synthesis</button><button data-panel="chat" class="${panel==='chat'?'chosen':''}">Chat</button></div>
+  ${panel==='chat'?chat():`<div class="themes">${providerSelect()}
+  ${p.practice&&grouped?'<p>Practice mode · Keyword grouping</p>':''}
+  ${grouped?p.groups.map((g,i)=>`<article><h3>${esc(g.name)}</h3><p>${esc(g.description)}</p><strong>${esc(g.direction)}</strong><p>Why? ${esc(g.why)}</p><button class="outline" data-direction="${i}">Use as project brief</button></article>`).join(''):'<h3>Find common themes</h3><p>Synthesize the board to group related ideas and explore directions for your project.</p>'}
+  <hr><h3>Project brief</h3><p>${esc(p.brief||'Choose a direction or write a brief to guide project chats.')}</p><button data-act="brief">Edit brief</button></div>`}</section></div>`
+}
+function message(m){
+  const source=m.source&&p.memory.find(a=>a.id===m.source)
+  return `<article class="msg"><strong>${esc(m.author)}</strong> <time>${when(m.time)}</time><div>${esc(m.text)}</div>
+  ${m.source?(source?`<p>Reused from ${esc(source.author)} · ${when(source.time)}</p><div>${esc(source.answer)}</div>`:'<p>Shared answer unavailable</p>'):''}
+  ${m.answer?`<section class="answer"><strong>✧ ${m.provider==='practice'?'Practice · Simulated':esc(m.provider)}</strong><div>${esc(m.answer)}</div></section>`:''}</article>`
+}
+function chat(){
+  const ai=page!=='team'||mode==='ask'
+  const messages=p.messages.filter(m=>m.chat===page)
+  return `<section class="chat">
+  ${page==='personal'?`<div class="bar"><label><input type="checkbox" id="privacy" ${p.private?'checked':''}> Private chat</label> · ${p.private?'Excluded from team memory':'Answers appear in demo memory'}</div>`:''}
+  <div id="feed"><div class="column">${messages.map(message).join('')||`<h2>${page==='board'?'Ask about the board':'Start a conversation'}</h2>
+  <button class="outline" data-act="starter">${page==='board'?'What’s missing from our brainstorm?':'What should we test first?'}</button>`}
+  ${busy?'<article class="msg" id="stream">'+esc(output||'Checking team memory…')+'</article>':''}
+  ${offer?`<article class="offer"><strong>${offer.match?'Found in team memory':esc(offer.busy)+' is asking this now.'}</strong>
+  ${offer.match?message(offer.match)+'<button class="primary" data-act="reuse">Reuse</button><button data-act="follow">Follow-up</button>':''}
+  <button data-act="anyway">Ask anyway</button></article>`:''}</div></div>
+  <div class="column composer">${follow?'<button data-act="cancel">Following up · Cancel ×</button>':''}
+  <form id="prompt"><textarea id="text" name="text" required maxlength="4000" placeholder="${ai?'Ask AI…':'Message your team…'}" ${busy?'disabled':''}>${esc(drafts[page])}</textarea>
+  <div class="row">${page==='team'?`<select id="mode" aria-label="Send to"><option value="ask">Ask AI</option><option value="team" ${!ai?'selected':''}>Team message</option></select>`:''}
+  ${ai?providerSelect():''}<span class="grow"></span><button class="primary" ${busy?'disabled':''}>Send ↑</button></div></form>
+  ${ai?`<p>Keyword matching · ${provider==='practice'?'Simulated answers':'Shared team key'}</p>`:''}</div></section>`
+}
+function results(){return p.memory.filter(m=>(m.text+' '+m.answer+' '+m.author).toLowerCase().includes(search.toLowerCase())).reverse().map(message).join('')||'<p>No shared answers found.</p>'}
+function memory(){return `<div class="memory"><div class="column"><h2>${p.memory.length} answers · ${p.reuses} reused</h2><input id="search" placeholder="Search questions, answers or teammates" value="${esc(search)}"><div id="results">${results()}</div></div></div>`}
+async function ask(anyway=false,grouping=false){
+  if(busy)return
+  busy=true;output='';offer=null
+  render()
+  try{
+    const r=await api('ask',{text:drafts[page],chat:page,provider:provider==='team'?'openai':provider,anyway,follow,grouping},true)
+    if(r.needsKey)settings()
+    else if(r.match||r.busy){offer={...r,grouping,provider};panel='chat'}
+    else{
+      if(!grouping)drafts[page]=''
+      follow=null
+      await refresh()
+    }
+  }finally{busy=false;render();bottom()}
+}
+function teamPage(){
+  const total=key=>p.members.reduce((sum,m)=>sum+m[key],0)
+  return `<div class="memory"><div class="column"><h2>${esc(p.title)}</h2>
+  <div class="stats"><article><strong>${total('calls')}</strong>AI calls</article><article><strong>${total('reuses')}</strong>Credits saved</article><article><strong>${p.reuses}</strong>Answers reused</article></div>
+  <p>Each reuse in team AI mode counts as one estimated call saved. Practice reuses only count toward total reuses.</p>
+  <table><thead><tr><th>Member</th><th>AI calls</th><th>Reused</th><th>Practice calls</th><th>Practice reuses</th></tr></thead><tbody>
+  ${p.members.map(m=>`<tr><td>${esc(m.name)}</td><td>${m.calls}</td><td>${m.reuses}</td><td>${m.practiceCalls}</td><td>${m.practiceReuses}</td></tr>`).join('')}
+  <tr><th>Team</th>${['calls','reuses','practiceCalls','practiceReuses'].map(k=>'<th>'+total(k)+'</th>').join('')}</tr></tbody></table>
+  <p>Counts include private chat activity and attempted calls. Private answers are excluded from demo memory.</p>
+  <button class="outline" data-act="settings">Demo settings</button></div></div>`
+}
+async function mutate(path,data){
+  const r=await api(path,data)
+  await refresh()
+  return r
+}
+async function submit(form){
+  const b=Object.fromEntries(new FormData(form))
+  if(form.id==='project'){
+    const r=await api('create',b)
+    me=await api('me')
+    dialog.close()
+    return selectProject(r.id)
+  }
+  if(form.id==='brief'){await mutate('brief',b);return dialog.close()}
+  if(form.id==='idea'){
+    await api('card',b);drafts.idea=''
+    await refresh()
+    const last=p.cards.at(-1)
+    $('#surface')?.scrollTo(Math.max(0,last.x-240),Math.max(0,last.y-160))
+    $('#ideaText')?.focus()
+  }
+  if(form.id==='prompt'){
+    if(page==='team'&&mode==='team'){await api('message',{...b,chat:page});drafts[page]='';await refresh();bottom()}
+    else await ask()
+  }
+}
+document.onsubmit=e=>{
+  e.preventDefault()
+  const button=e.submitter
+  if(button)button.disabled=true
+  submit(e.target).catch(err=>toast(err.message)).finally(()=>{if(button)button.disabled=false})
+}
+document.oninput=e=>{
+  const el=e.target
+  if(el.id==='text'){
+    drafts[page]=el.value
+    if(offer){offer=null;$('.offer')?.remove()}
+  }
+  if(el.id==='ideaText')drafts.idea=el.value
+  if(el.id==='search'){search=el.value;$('#results').innerHTML=results()}
+}
+document.onkeydown=e=>{
+  if(e.target.id==='text'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+    e.preventDefault();$('#prompt').requestSubmit()
+  }
+}
+document.onchange=async e=>{
+  const el=e.target
+  try{
+    if(el.id==='privacy')await mutate('private',{value:el.checked})
+    if(busy && ['mode','provider'].includes(el.id))return render()
+    if(el.id==='projects'){if(busy)return render();await selectProject(el.value)}
+    if(el.id==='provider'){provider=el.value;offer=null;render()}
+    if(el.id==='mode'){mode=el.value;offer=follow=null;render()}
+  }catch(err){toast(err.message);render()}
+}
+async function click(button){
+  const d=button.dataset
+  if(d.act==='close')return dialog.close()
+  if(busy)return toast('Wait for the answer to finish.')
+  if(d.page||d.panel){
+    if(d.page)page=d.page
+    if(d.panel)panel=d.panel
+    follow=offer=null
+    render();bottom()
+  }
+  if(d.remove&&confirm('Remove this idea and clear the current grouping?'))await mutate('delete',{card:d.remove})
+  if(d.direction!==undefined){
+    await mutate('brief',{text:p.groups[d.direction].direction})
+    toast('Project brief updated for all chats.')
+  }
+  switch(d.act){
+    case 'new':modal(projectForm());break
+    case 'settings':settings();break
+    case 'theme':document.body.className=localStorage.theme=document.body.className?'':'light';render();break
+    case 'log':modal('<h2>Activity</h2>'+ (p.log.map(x=>`<p>${esc(x.text)}<br><time>${when(x.time)}</time></p>`).join('')||'No activity yet.'));break
+    case 'brief':modal(`<h2>Project brief</h2><form id="brief"><textarea name="text" maxlength="4000" rows="8">${esc(p.brief)}</textarea><button class="primary">Save for all chats</button></form>`);break
+    case 'share':modal('<h2>Share demo</h2><p>Visitors get their own sample board. Export your board to share your ideas.</p><input readonly id="link" value="'+esc(location.href)+'"><button data-act="copy">Copy link</button>');break
+    case 'reset':if(confirm('Clear your local IdeaMesh demo projects?')){localStorage.removeItem(storage);location.reload()}break
+    case 'export':{
+      const a=document.createElement('a')
+      const {title,brief,cards,groups,practice}=p
+      a.href=URL.createObjectURL(new Blob([JSON.stringify({title,brief,cards,groups,practice},null,2)],{type:'application/json'}))
+      a.download='IdeaMesh-board.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);break
+    }
+    case 'starter':drafts[page]=button.textContent;mode='ask';render();$('#text').focus();break
+    case 'ungroup':await mutate('ungroup');break
+    case 'synth':follow=null;panel='themes';await ask(false,true);break
+    case 'anyway':await ask(true,!!offer?.match?.groups||!!offer?.grouping);break
+    case 'cancel':follow=null;render();break
+    case 'follow':follow=offer.match.id;offer=null;drafts[page]='';render();$('#text').focus();break
+    case 'reuse':await api('reuse',{chat:page,provider:offer.provider==='team'?'openai':offer.provider,text:offer.grouping?offer.match.text:drafts[page],source:offer.match.id});if(offer.grouping)panel='themes';offer=null;drafts[page]='';await refresh();bottom();break
+  }
+}
+document.onclick=e=>{
+  const b=e.target.closest('button')
+  if(b&&Object.keys(b.dataset).length)click(b).catch(err=>toast(err.message))
+}
+let lastMove=0
+document.onpointerdown=e=>{
+  const node=e.target.closest('#canvas:not(.grouped) .note')
+  if(!node||e.target.closest('button'))return
+  node.setPointerCapture(e.pointerId)
+  drag={node,x:e.clientX-node.offsetLeft,y:e.clientY-node.offsetTop}
+  node.style.zIndex=2
+}
+document.onpointermove=e=>{
+  if(drag){
+    drag.node.style.left=Math.max(0,e.clientX-drag.x)+'px'
+    drag.node.style.top=Math.max(0,e.clientY-drag.y)+'px'
+  }
+  if(e.target.closest('#canvas')&&online.length>1&&Date.now()-lastMove>110){
+    lastMove=Date.now()
+    const rect=$('#canvas').getBoundingClientRect()
+    api('cursor',{x:e.clientX-rect.left,y:e.clientY-rect.top}).catch(()=>{})
+  }
+}
+document.onpointerup=document.onpointercancel=()=>{
+  if(!drag)return
+  const {node}=drag
+  drag=null
+  mutate('move',{card:node.dataset.card,x:node.offsetLeft,y:node.offsetTop}).catch(()=>refresh())
+}
+selectProject(localStorage.meshProject)
+</script></body></html>
